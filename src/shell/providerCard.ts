@@ -11,9 +11,9 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {displayLabel, displayPercent, formatMoney, limitName, pressureClass} from '../core/display.js';
 import {formatText} from '../core/i18n.js';
 import {paceLine, type PaceLine} from '../core/pace.js';
-import {errorText, historySummary, refreshStatusText, windowCaption} from '../core/popupModel.js';
+import {creditExpiryText, errorText, historySummary, refreshStatusText, windowCaption} from '../core/popupModel.js';
 import {canRenewSignIn, providerMetadata} from '../core/providerMetadata.js';
-import {durationUntil, formatDuration, tidyClock} from '../core/timeMath.js';
+import {tidyClock} from '../core/timeMath.js';
 import {isShown} from '../core/topBar.js';
 import type {
     LimitResetCreditSummary,
@@ -60,12 +60,15 @@ function clockLabel(timestamp: number): string {
 }
 
 function dateTimeLabel(timestamp: number): string {
-    return tidyClock(formatTime(new Date(timestamp)));
-}
-
-function countdown(timestamp: number): string {
-    const parts = durationUntil(timestamp);
-    return parts ? formatDuration(TRANSLATOR, parts) : '';
+    const date = new Date(timestamp);
+    const time = tidyClock(formatTime(date));
+    const now = new Date();
+    // Shell formats future dates and times less than 24 hours old as a clock time.
+    if (now.getTime() - timestamp < 86400000 && date.toDateString() !== now.toDateString()) {
+        const day = date.toLocaleDateString(undefined, {year: 'numeric', month: 'short', day: 'numeric'});
+        return formatText(_('%s, %s'), day, time);
+    }
+    return time;
 }
 
 export class StaticMenuItem extends PopupMenu.PopupBaseMenuItem {
@@ -214,14 +217,13 @@ class WindowItem extends PopupMenu.PopupBaseMenuItem {
         this._onSelect();
     }
 
-    update(window: SnapshotWindow | null, mode: PanelPercentageMode, shown: boolean, automatic: boolean, pace: PaceLine | null): void {
+    update(window: SnapshotWindow | null, caption: string, mode: PanelPercentageMode, shown: boolean, automatic: boolean, pace: PaceLine | null): void {
         const percent = displayPercent(window, mode);
         const pressure = pressureClass(window);
         const value = window ? displayLabel(TRANSLATOR, window, mode) : _('Unavailable');
         this._value.set_text(value);
         this._meter.value = percent ?? 0;
         this._meter.visible = percent !== null;
-        const caption = windowCaption(TRANSLATOR, window);
         this._caption.set_text(shown && automatic ? formatText(_('%s - chosen automatically'), caption) : caption);
         for (const actor of [this._meter, this._value]) {
             actor.remove_style_class_name('tokengrill-warning');
@@ -234,8 +236,8 @@ class WindowItem extends PopupMenu.PopupBaseMenuItem {
         this._updatePace(pace);
 
         const parts = [this._title, value];
-        if (window?.resetAt)
-            parts.push(_('resets in %s').format(countdown(window.resetAt)));
+        if (window)
+            parts.push(caption);
         if (pressure === 'critical')
             parts.push(_('almost exhausted'));
         else if (pressure === 'warning')
@@ -333,7 +335,7 @@ export class ProviderDetail extends PopupMenu.PopupMenuSection {
         }));
     }
 
-    private _updateLimits(instance: ProviderInstance, snapshot: ProviderSnapshot | null, mode: PanelPercentageMode): void {
+    private _updateLimits(instance: ProviderInstance, snapshot: ProviderSnapshot | null, runtime: ProviderRuntimeState | null, mode: PanelPercentageMode): void {
         const rows = this._rows(instance, snapshot).slice(0, MAX_LIMIT_ROWS);
         const keys = JSON.stringify(rows.map(row => [row.key, row.title]));
         if (keys !== this._limitKeys) {
@@ -347,9 +349,11 @@ export class ProviderDetail extends PopupMenu.PopupMenuSection {
             });
         }
         const shown = new Set(snapshot?.shownLimits ?? []);
+        const now = Date.now();
         rows.forEach((row, index) => {
-            const pace = instance.showPace && row.window?.pace ? paceLine(TRANSLATOR, row.window.pace, dateTimeLabel) : null;
-            this._limits[index]!.update(row.window, mode, shown.has(row.key), instance.topBar.automatic, pace);
+            const pace = instance.showPace && row.window?.pace ? paceLine(TRANSLATOR, row.window.pace, clockLabel) : null;
+            const caption = windowCaption(TRANSLATOR, row.window, dateTimeLabel, now, snapshot, runtime);
+            this._limits[index]!.update(row.window, caption, mode, shown.has(row.key), instance.topBar.automatic, pace);
         });
         this._legend.setText(isShown(instance)
             ? _('Checked limits are shown in the top bar')
@@ -389,7 +393,7 @@ export class ProviderDetail extends PopupMenu.PopupMenuSection {
         this._signIn.visible = snapshot?.errorInfo?.recovery === 'reauthenticate' && snapshot.signIn !== null;
         this._renew.visible = canRenewSignIn(instance);
         this._renew.setToggleState(instance.renewSignIn);
-        this._updateLimits(instance, snapshot, mode);
+        this._updateLimits(instance, snapshot, runtime, mode);
         const balance = snapshot?.balance ?? null;
         this._balance.setText(balance ? formatText(_('%s left - prepaid balance'), formatMoney(balance, 2)) : null);
 
@@ -410,7 +414,7 @@ export class ProviderDetail extends PopupMenu.PopupMenuSection {
             ? ngettext('Reset Credits - %d Available (Cached)', 'Reset Credits - %d Available (Cached)', count).format(count)
             : ngettext('Reset Credits - %d Available', 'Reset Credits - %d Available', count).format(count));
         this._credits.accessible_name = this._credits.label.text;
-        const credits = summary.credits.slice(0, MAX_CREDIT_ROWS);
+        const credits = summary.credits.slice(0, MAX_CREDIT_ROWS).map(credit => creditExpiryText(TRANSLATOR, credit, dateTimeLabel));
         const key = JSON.stringify([count, summary.stale, summary.fetchedAt, credits]);
         if (key === this._creditsKey)
             return;
@@ -424,13 +428,9 @@ export class ProviderDetail extends PopupMenu.PopupMenuSection {
                 note.setText(ngettext('%d usage-limit reset available', '%d usage-limit resets available', count).format(count));
             this._credits.menu.addMenuItem(note);
         }
-        for (const credit of credits) {
-            const title = credit.title || _('Usage-limit reset');
+        for (const text of credits) {
             const row = new InfoItem();
-            if (credit.expiresAt)
-                row.setText(_('%s - expires %s (in %s)').format(title, dateTimeLabel(credit.expiresAt), countdown(credit.expiresAt)));
-            else
-                row.setText(_('%s - expiry unavailable').format(title));
+            row.setText(text);
             this._credits.menu.addMenuItem(row);
         }
     }

@@ -91,6 +91,7 @@ export interface UsageWindow {
     limit: number | null;
     percent: number | null;
     resetAt: number | null;
+    startsWithNextMessage?: true;
     durationSeconds: number | null;
     unit: 'credits' | null;
 }
@@ -109,7 +110,7 @@ export interface HistoryMetrics {
     monthCost: number | null;
 }
 
-interface LimitResetCredit {
+export interface LimitResetCredit {
     title: string | null;
     expiresAt: number | null;
 }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {accentHex, accentRgb} from '../../build/tests/accent.mjs';
 import {UNTRANSLATED} from './untranslated.mjs';
 import * as popupModel from '../../build/tests/popup-model.mjs';
-import {accountGroups, errorText, historySummary, refreshStatusText, windowCaption} from '../../build/tests/popup-model.mjs';
+import {accountGroups, creditExpiryText, errorText, historySummary, refreshStatusText, windowCaption} from '../../build/tests/popup-model.mjs';
 
 const provider = (id, kind, displayName, extra = {}) => ({id, kind, displayName, enabled: true, accent: 'blue', localHistoryEnabled: false, panelWindowPreference: 'automatic', ...extra});
 
@@ -51,14 +51,60 @@ test('the chooser falls back to the first account when the active one is missing
 const tr = UNTRANSLATED;
 const number = value => value.toLocaleString(undefined, {maximumFractionDigits: 6});
 
-test('window captions show exact credits and the reset countdown', () => {
+test('window captions show exact credits, reset countdown and local date/time', () => {
     const now = Date.UTC(2026, 9, 13, 10, 0);
+    const dateTime = timestamp => new Date(timestamp).toISOString();
     const kiro = {unit: 'credits', used: 4042.73, limit: 5000, resetAt: now + (18 * 24 + 13) * 3600000};
-    assert.equal(windowCaption(tr, kiro, now), `${number(4042.73)} of ${number(5000)} credits - resets in 18d 13h`);
-    assert.equal(windowCaption(tr, {resetAt: now + 2 * 3600000 + 10 * 60000}, now), 'Resets in 2h 10m');
-    assert.equal(windowCaption(tr, {resetAt: now - 1000}, now), 'Resets now');
-    assert.equal(windowCaption(tr, {unit: 'credits', used: 12.5, limit: 0, resetAt: null}, now), `${number(12.5)} credits used - pooled or unlimited - reset time unknown`);
-    assert.equal(windowCaption(tr, null, now), 'No data yet');
+    assert.equal(windowCaption(tr, kiro, dateTime, now), `${number(4042.73)} of ${number(5000)} credits - Resets in 18d 13h (2026-10-31T23:00:00.000Z)`);
+    assert.equal(windowCaption(tr, {resetAt: now + 2 * 3600000 + 10 * 60000}, dateTime, now), 'Resets in 2h 10m (2026-10-13T12:10:00.000Z)');
+    assert.equal(windowCaption(tr, {resetAt: now - 1000}, dateTime, now), 'Reset at 2026-10-13T09:59:59.000Z - waiting for a new reading');
+    assert.equal(windowCaption(tr, {unit: 'credits', used: 12.5, limit: 0, resetAt: null}, dateTime, now), `${number(12.5)} credits used - pooled or unlimited - Reset time unknown`);
+    assert.equal(windowCaption(tr, null, dateTime, now), 'No data yet');
+});
+
+test('window captions distinguish imminent resets from cached reset times in the past', () => {
+    const now = Date.UTC(2026, 9, 13, 10, 0);
+    const dateTime = timestamp => new Date(timestamp).toISOString();
+    assert.equal(windowCaption(tr, {resetAt: now + 30000}, dateTime, now), 'Resets now (2026-10-13T10:00:30.000Z)');
+    assert.equal(windowCaption(tr, {resetAt: now}, dateTime, now), 'Reset at 2026-10-13T10:00:00.000Z - waiting for a new reading');
+    assert.equal(windowCaption(tr, {resetAt: now - 3 * 86400000}, dateTime, now), 'Reset at 2026-10-10T10:00:00.000Z - waiting for a new reading');
+});
+
+test('past reset captions give sign-in guidance only after an authentication failure following the reset', () => {
+    const now = Date.UTC(2026, 9, 13, 10, 0);
+    const window = {resetAt: now - 60000};
+    const dateTime = () => '09:59';
+    const failed = {completedAt: now, sources: {limits: 'failed'}};
+    const errorInfo = {recovery: 'reauthenticate'};
+    const snapshot = {errorInfo, quotaFetchedAt: now - 120000};
+    assert.equal(windowCaption(tr, window, dateTime, now, snapshot, failed), 'Reset at 09:59 - usage is probably back to 0% - sign in again to update');
+    assert.equal(windowCaption(tr, window, dateTime, now, snapshot, {...failed, completedAt: now - 90000}), 'Reset at 09:59 - waiting for a new reading');
+    assert.equal(windowCaption(tr, window, dateTime, now, {...snapshot, errorInfo: {recovery: 'retry'}}, failed), 'Reset at 09:59 - waiting for a new reading');
+    assert.equal(windowCaption(tr, window, dateTime, now, {...snapshot, quotaFetchedAt: now - 30000}, failed), 'Reset at 09:59 - sign in again to update');
+});
+
+test('only windows identified as waiting for the first message show the next-message caption', () => {
+    assert.equal(windowCaption(tr, {resetAt: null, startsWithNextMessage: true}, () => ''), 'Starts with your next message');
+    assert.equal(windowCaption(tr, {resetAt: null, percent: 0}, () => ''), 'Reset time unknown');
+});
+
+test('window captions leave missing reset dates unavailable without formatting them', () => {
+    const dateTime = () => {
+        throw new Error('Unavailable timestamp was formatted');
+    };
+    for (const resetAt of [null, undefined, NaN, Infinity, 1e20])
+        assert.equal(windowCaption(tr, {resetAt}, dateTime), 'Reset time unknown');
+});
+
+test('reset credit expiry uses countdown followed by the date/time', () => {
+    const now = Date.UTC(2026, 9, 13, 10, 0);
+    const dateTime = timestamp => new Date(timestamp).toISOString();
+    const credit = {title: 'Weekly reset', expiresAt: now + (18 * 24 + 13) * 3600000};
+    assert.equal(creditExpiryText(tr, credit, dateTime, now), 'Weekly reset - Expires in 18d 13h (2026-10-31T23:00:00.000Z)');
+    assert.equal(creditExpiryText(tr, {...credit, title: null, expiresAt: now + 30000}, dateTime, now), 'Usage-limit reset - Expires in less than 1m (2026-10-13T10:00:30.000Z)');
+    assert.equal(creditExpiryText(tr, {...credit, expiresAt: now - 1000}, dateTime, now), 'Weekly reset - Expired (2026-10-13T09:59:59.000Z)');
+    assert.equal(creditExpiryText(tr, {...credit, expiresAt: null}, dateTime, now), 'Weekly reset - Expiry unavailable');
+    assert.equal(creditExpiryText(tr, {...credit, expiresAt: 1e20}, dateTime, now), 'Weekly reset - Expiry unavailable');
 });
 
 test('refresh status reads as a sentence and reflects each refresh phase', () => {
