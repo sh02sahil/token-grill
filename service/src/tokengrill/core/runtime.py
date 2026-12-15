@@ -6,6 +6,7 @@ import random
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
+from time import monotonic
 from typing import Protocol
 
 import tokengrill
@@ -117,6 +118,8 @@ class Runtime:
         http: HttpClient,
         collectors: dict[ProviderKind, Collector],
         clock: Callable[[], int] = now_ms,
+        *,
+        monotonic_clock: Callable[[], float] = monotonic,
     ) -> None:
         self._config_store = config
         self._emitter = emitter
@@ -131,7 +134,9 @@ class Runtime:
         self._readings = ReadingStore()
         self._alerts = AlertStateStore()
         self._diagnostics = DiagnosticsStore(None, str(Path.home()), {"version": tokengrill.__version__, "shell": ""})
-        self._scheduler = Scheduler(self._collect, 300, clock=lambda: clock() / 1000, rng=random.Random())
+        self._scheduler = Scheduler(
+            self._collect, 300, clock=monotonic_clock, rng=random.Random(), wall_clock=lambda: clock() / 1000
+        )
         self._shell_connected = False
         self._paused = False
         self._snapshots: dict[str, ProviderSnapshot] = {}
@@ -407,15 +412,17 @@ class Runtime:
             self._runtime_states.pop(account_id, None)
             self._last_account_request.pop(account_id, None)
         self._scheduler.set_providers(after)
-        self._emitter.accounts_changed(after)
-        if removed:
-            await self._forget_stored(removed)
         # A rename or a colour needs no new reading.
         refresh = [
             account["id"]
             for account in after
             if account["enabled"] and needs_refresh(previous.get(account["id"]), account)
         ]
+        for account_id in refresh:
+            self._scheduler.clear_quota_resets(account_id)
+        self._emitter.accounts_changed(after)
+        if removed:
+            await self._forget_stored(removed)
         self._refresh_after_edit(refresh)
         # The top-bar choice, the history switch and the home change what the snapshot of an account
         # shows; an account queued for a reading has just been sent.
@@ -583,6 +590,13 @@ class Runtime:
         if await self._drop_if_removed(account_id):
             return
         self._snapshots[account_id] = snapshot
+        fetched_at = snapshot["quotaFetchedAt"]
+        if self._shell_connected and state["sources"]["limits"] == "success" and fetched_at is not None:
+            current = self._account(account_id)
+            if current["enabled"] and current["liveUsageEnabled"] and not needs_refresh(instance, current):
+                self._scheduler.set_quota_resets(
+                    account_id, (window["resetAt"] for window in snapshot["windows"]), fetched_at
+                )
         self._readings.set(snapshot)
         if snapshot["errorInfo"]:
             # Sign-in problems end a refresh before any request, so they are recorded here.
