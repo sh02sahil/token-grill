@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.5.2
 
 - Show local reset dates and times in the popup and align reset-credit expiry
   with quota reset text.
 - Refresh quota readings shortly after each reset and show what to do when a
-  new reading is unavailable.
+  new reading is unavailable. The refresh after a reset needs tokengrill
+  0.1.7: run `pipx upgrade tokengrill`.
 
 ## 0.5.1
 
