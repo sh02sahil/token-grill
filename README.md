@@ -98,10 +98,10 @@ or Kiro sign-in itself. Instead:
   when you click it.
 - **Renew Expired Sign-In** is a switch of each account, in its preferences and
   in the popup. When it is on and the sign-in has expired, the service starts
-  the installed CLI: `claude auth status`, `codex app-server`, `agy acp`, or
-  `kiro-cli whoami`. The CLI renews and saves its own sign-in. No CLI runs a
-  prompt or opens a conversation. A failure makes the next try wait longer, from
-  5 minutes up to 1 hour. The details are in [service/README.md](service/README.md).
+  the installed CLI: `claude mcp get tokengrill-none`, `codex app-server`,
+  `agy acp`, or `kiro-cli whoami`. The CLI renews and saves its own sign-in. No
+  CLI runs a prompt or opens a conversation. A failure makes the next try wait
+  longer, from 5 minutes up to 1 hour. The details are in [service/README.md](service/README.md).
 
 ![The preferences of one account, with Usage Pace, Renew Expired Sign-In, the account color, and its home folder](docs/screenshots/prefs-account.png)
 

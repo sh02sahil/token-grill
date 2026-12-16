@@ -243,9 +243,9 @@ Rules for the service (network and data):
 - Do not refresh a token whose refresh token is single-use (Codex, Claude):
   the CLI keeps the old one, so a refresh by Token Grill signs the CLI out.
   Only for an account whose switch `renewSignIn` the user turned on, the
-  service runs `claude auth status` for an expired Claude Code sign-in, or
-  starts `codex app-server` and asks it for the account with `refreshToken`,
-  and reads the file again (SV-5).
+  service runs `claude mcp get tokengrill-none` for an expired Claude Code
+  sign-in, or starts `codex app-server` and asks it for the account with
+  `refreshToken`, and reads the file again (SV-5).
   Do not refresh a Kiro token either: AWS SSO-OIDC can replace
   the refresh token, and kiro-cli deletes its sign-in when its own refresh is
   then rejected. Only for an account whose `renewSignIn` is on, the service
@@ -342,15 +342,17 @@ same.
   exits, and gio stops after 30 s. The popup shows the button only when the
   snapshot carries `signIn`.
 
-- **The service runs `claude auth status` for an expired Claude Code
-  sign-in.** It does this only for an account whose switch `renewSignIn`
+- **The service runs `claude mcp get tokengrill-none` for an expired Claude
+  Code sign-in.** It does this only for an account whose switch `renewSignIn`
   ("Renew Expired Sign-In", in the account's preferences and in the popup) the
   user turned on. It is off by default. Claude Code renews the token and writes its own file, so the
   single-use refresh token stays with the CLI and the CLI stays signed in. The
-  argv is fixed (`providers/claude/renewal.py`), no shell parses it, the output
-  is discarded, and the command stops after 30 s or on cancellation. One
-  credentials file renews at a time, and a failure makes the next attempt wait
-  longer, from 5 minutes up to 1 hour (SV-3, SV-5).
+  argv is fixed (`providers/claude/renewal.py`), no shell parses it, and the
+  output is discarded. No MCP server has that name, so the command starts none.
+  Claude Code up to 2.1.300 ends `claude auth status` before it saves the new
+  token, so the service does not use that command. The command stops after
+  30 s or on cancellation. One credentials file renews at a time, and a failure
+  makes the next attempt wait longer, from 5 minutes up to 1 hour (SV-3, SV-5).
 
 - **The service starts `agy acp` for an expired agy sign-in.** It does this
   only for an account whose switch `renewSignIn` the user turned on. It is off

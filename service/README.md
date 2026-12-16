@@ -71,8 +71,10 @@ the popup. It applies to Claude Code, Codex CLI, agy, and kiro-cli accounts. Whe
 sign-in of such an account has expired, the service starts the installed CLI of
 the account, and the CLI renews and saves its own sign-in:
 
-- Claude Code: `claude auth status`, with `CLAUDE_CONFIG_DIR` set to the
-  folder of the credentials file. The service discards the output.
+- Claude Code: `claude mcp get tokengrill-none`, with `CLAUDE_CONFIG_DIR` set
+  to the folder of the credentials file. No MCP server has that name, so none
+  starts. Each Claude Code version that was tested, from 2.1.250, saves the
+  renewed sign-in before this command ends. The service discards the output.
 - Codex: `codex app-server`, with `CODEX_HOME` set to the folder of the
   `auth.json` file. The service sends the requests `initialize` and
   `account/read` with `refreshToken`.

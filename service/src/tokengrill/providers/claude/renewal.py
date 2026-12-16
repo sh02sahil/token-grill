@@ -17,6 +17,10 @@ from tokengrill.providers.credentials import read_credential_json
 RENEWAL_TIMEOUT_SECONDS = 30
 RETRY_SECONDS = 300
 MAX_RETRY_SECONDS = 3600
+# Claude Code up to 2.1.300 ends "auth status" before it saves the renewed sign-in, which
+# loses the single-use refresh token. "mcp get" waits for the save, and a name that is not
+# configured starts no MCP server.
+RENEWAL_ARGS = ("mcp", "get", "tokengrill-none")
 
 
 class ClaudeTokenLoader:
@@ -50,13 +54,14 @@ class ClaudeTokenLoader:
                 wait = self._waits.get(key, RETRY_SECONDS)
                 self._retry_after[key] = now + wait
             result = await _run_cli(path.parent)
-            ctx.record("sign-in", result)
             try:
-                # auth status may exit zero even when its startup refresh failed.
+                # The exit status tells only that the name is unknown, not whether the renewal worked.
                 token = await load_claude_access_token(instance)
             except ServiceError:
+                ctx.record("sign-in", f"{result}, sign-in not renewed")
                 self._waits[key] = min(wait * 2, MAX_RETRY_SECONDS)
                 raise
+            ctx.record("sign-in", "renewed by the Claude CLI")
             self._waits.pop(key, None)
             self._retry_after[key] = now + RETRY_SECONDS
             return token
@@ -77,8 +82,7 @@ async def _run_cli(home: Path) -> str:
     try:
         process = await asyncio.create_subprocess_exec(
             "claude",
-            "auth",
-            "status",
+            *RENEWAL_ARGS,
             cwd="/",
             env=env,
             stdin=asyncio.subprocess.DEVNULL,

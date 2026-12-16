@@ -314,6 +314,7 @@ class Recorder:
     def __init__(self) -> None:
         self.phases: list[RefreshPhase] = []
         self.sources: list[tuple[RefreshSource, SourceResult]] = []
+        self.steps: list[tuple[str, str]] = []
 
 
 USAGE = {"five_hour": {"utilization": 10, "resets_at": "2026-11-24T15:00:00Z"}}
@@ -328,6 +329,7 @@ def make_ctx(tmp_path: Path, recorder: Recorder, handler: httpx.MockTransport) -
         balances=BalanceStore(tmp_path / "balances.json"),
         on_phase=recorder.phases.append,
         on_source=lambda source, result: recorder.sources.append((source, result)),
+        on_record=lambda step, detail: recorder.steps.append((step, detail)),
     )
 
 
@@ -409,6 +411,7 @@ def claude_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "payload = json.loads(path.read_text())\n"
         "payload['claudeAiOauth'].update(accessToken='renewed', refreshToken='rotated', expiresAt=4102444800000)\n"
         "path.write_text(json.dumps(payload))\n"
+        "sys.exit(1)\n"
     )
     executable.chmod(0o700)
     monkeypatch.setenv("PATH", str(executable.parent))
@@ -440,13 +443,15 @@ async def test_expired_sign_in_is_renewed_by_cli_and_used_for_usage(
         seen.append(request.headers["Authorization"])
         return httpx.Response(200, json=USAGE)
 
-    ctx = make_ctx(tmp_path, Recorder(), httpx.MockTransport(handle))
+    recorder = Recorder()
+    ctx = make_ctx(tmp_path, recorder, httpx.MockTransport(handle))
     collector = ClaudeCollector()
     snap = await collector.collect(make_instance(home, renew=True), empty_snapshot("acct"), ctx)
     assert snap["state"] == "ready"
     assert seen == ["Bearer renewed"]
+    assert ("sign-in", "renewed by the Claude CLI") in recorder.steps
     call = json.loads((home / "calls").read_text())
-    assert call["argv"] == ["auth", "status"]
+    assert call["argv"] == ["mcp", "get", "tokengrill-none"]
     assert call["cwd"] == "/"
     assert call["override"] is None and call["token"] is None
     assert capfd.readouterr() == ("", "")
@@ -464,13 +469,17 @@ async def test_failed_renewal_keeps_auth_error_and_is_throttled(
     monkeypatch.setattr(renewal, "RENEWAL_TIMEOUT_SECONDS", 0.2)
     now = 0.0
     monkeypatch.setattr(renewal, "monotonic", lambda: now)
-    ctx = make_ctx(tmp_path, Recorder(), httpx.MockTransport(lambda r: pytest.fail("expired token was sent")))
+    recorder = Recorder()
+    ctx = make_ctx(tmp_path, recorder, httpx.MockTransport(lambda r: pytest.fail("expired token was sent")))
     collector = ClaudeCollector()
     for _ in range(2):
         snap = await collector.collect(make_instance(home, renew=True), empty_snapshot("acct"), ctx)
         assert snap["errorInfo"] is not None
         assert snap["errorInfo"]["code"] == "auth-expired"
     assert len((home / "calls").read_text().splitlines()) == 1
+    results = [detail for step, detail in recorder.steps if step == "sign-in"]
+    assert len(results) == 1
+    assert results[0].endswith(", sign-in not renewed")
     if mode == "hang":
         with pytest.raises(ProcessLookupError):
             os.kill(json.loads((home / "calls").read_text())["pid"], 0)
