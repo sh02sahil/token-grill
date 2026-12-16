@@ -1,5 +1,12 @@
 # Changelog
 
+## tokengrill 0.1.8
+
+- Renew Expired Sign-In works for Claude Code 2.1.300 and older. Those versions
+  ended the command that the service ran before they saved the renewed sign-in.
+  The service runs a different command now. Run `pipx upgrade tokengrill`. The
+  extension does not change.
+
 ## 0.5.2
 
 - Show local reset dates and times in the popup and align reset-credit expiry
