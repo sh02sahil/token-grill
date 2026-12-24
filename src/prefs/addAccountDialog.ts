@@ -26,11 +26,14 @@ const HOME_APPS: Partial<Record<AccountApp, ProviderKind>> = {
     'kimi-cli': 'kimi',
     cursor: 'cursor',
     'cursor-agent': 'cursor',
+    vibe: 'mistral',
 };
 
 const KEY_DRAFT: AccountDraft = {kind: 'deepseek', app: 'keyring', accountHome: '', displayName: providerMetadata('deepseek').label};
 
 function emptyHint(app: AccountApp): string {
+    if (app === 'vibe')
+        return _('Configure a Mistral API key in the .env file of your Vibe home folder, then try again');
     if (hasLoginCommand(app))
         return formatText(_('Sign in with %s, then try again'), loginCommand(app));
     return _('Sign in with the app, then try again');
@@ -80,6 +83,7 @@ export class AddAccountDialog extends Adw.Dialog {
         group.add(this._linkRow('OpenCode', _('Accounts connected in OpenCode'), 'opencode-go', open('opencode', 'OpenCode')));
         group.add(this._linkRow('GitHub Copilot', _('Through Copilot CLI or GitHub CLI'), 'copilot', () => this._view.push(this._copilotPage())));
         group.add(this._linkRow('Kimi CLI', '', 'kimi', open('kimi-cli', 'Kimi CLI')));
+        group.add(this._linkRow('Mistral Vibe', _('API key saved by Vibe'), 'mistral', open('vibe', 'Mistral Vibe')));
         group.add(this._linkRow('Cursor', '', 'cursor', open('cursor', 'Cursor')));
         group.add(this._linkRow('Cursor CLI', loginCommand('cursor-agent'), 'cursor', open('cursor-agent', 'Cursor CLI')));
         group.add(this._linkRow('DeepSeek', _('API key'), 'deepseek', () => this._view.push(this._deepSeekPage())));

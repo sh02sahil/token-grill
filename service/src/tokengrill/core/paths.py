@@ -18,6 +18,7 @@ _DEFAULT_HOMES: dict[ProviderKind, list[str]] = {
     "deepseek": [".claude"],
     "kimi": [".kimi-code"],
     "cursor": [],
+    "mistral": [".vibe"],
 }
 
 # Antigravity tools have written their OAuth credentials under each of these names.
@@ -33,6 +34,7 @@ _AUTH_FILES: dict[ProviderKind, str] = {
     "deepseek": "settings.json",
     "kimi": "credentials/kimi-code.json",
     "cursor": "User/globalStorage/state.vscdb",
+    "mistral": ".env",
 }
 
 _HISTORY_DIRECTORIES: dict[ProviderKind, list[str]] = {
@@ -45,6 +47,7 @@ _HISTORY_DIRECTORIES: dict[ProviderKind, list[str]] = {
     "deepseek": [],
     "kimi": [],
     "cursor": [],
+    "mistral": [],
 }
 
 _APP_DIRECTORY = "token-grill"

@@ -10,6 +10,7 @@ from tokengrill.providers.cursor.collector import CursorCollector
 from tokengrill.providers.deepseek.collector import DeepSeekCollector
 from tokengrill.providers.kimi.collector import KimiCollector
 from tokengrill.providers.kiro.collector import KiroCollector
+from tokengrill.providers.mistral.collector import MistralCollector
 from tokengrill.providers.opencode_go.collector import OpenCodeGoCollector
 
 
@@ -24,5 +25,6 @@ def create_collectors() -> dict[ProviderKind, Collector]:
         "deepseek": DeepSeekCollector(),
         "kimi": KimiCollector(),
         "kiro": KiroCollector(),
+        "mistral": MistralCollector(),
         "opencode-go": OpenCodeGoCollector(),
     }

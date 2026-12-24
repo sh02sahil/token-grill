@@ -2,7 +2,7 @@
 
 The Python service behind the Token Grill GNOME Shell extension. It reads the
 sign-ins of your AI coding tools, gets the usage limits of Codex, Claude, Kiro,
-Antigravity, GitHub Copilot, OpenCode Go, Kimi Code, and Cursor accounts and the
+Antigravity, GitHub Copilot, OpenCode Go, Kimi Code, Cursor, and Mistral accounts and the
 DeepSeek balance, and serves them over D-Bus. The extension shows them in the
 GNOME top bar.
 
@@ -117,6 +117,20 @@ file and sessions folder.
 | Cursor | `<home>/User/globalStorage/state.vscdb` (default `$XDG_CONFIG_HOME/Cursor`), the `cursorAuth/accessToken` and `cursorAuth/cachedEmail` rows, read-only as for Kiro |
 | Cursor CLI | `~/.config/cursor/auth.json` |
 | DeepSeek | The `env` of the Claude Code `settings.json`, or a pasted key in the Token Grill keyring item |
+| Mistral Vibe | `MISTRAL_API_KEY` in `<home>/.env` (default `~/.vibe`); discovery also checks `VIBE_HOME` when set in the service environment |
+
+Mistral accounts use the API key saved by Vibe or the `mistral` API key in
+OpenCode. The service reads literal dotenv values, including quoted values;
+it does not execute the file, expand variables, or use an environment API key
+in place of an account's file. Use **Another Home Folder** for other Vibe
+homes. Vibe platform sign-ins stored in the keyring are not supported.
+
+The public Mistral endpoints `/v1/billing/budget` and
+`/v1/billing/subscription` receive the key in `x-api-key`. They supply the
+plan name, monthly API and Vibe allowances, and weekly Vibe limits when
+reported. Percentages are the reported usage, not prepaid credits or local
+token totals. A key without billing usage permission receives a permission
+error; the last successful reading stays visible as stale.
 
 A Cursor database without its `-wal` and `-shm` files is read from a private
 copy in `$XDG_RUNTIME_DIR/token-grill/`, removed at once, because SQLite would
@@ -178,5 +192,11 @@ to the Claude Code config directory and run
 `.venv/bin/pytest -q -m integration tests/providers/test_claude.py`.
 The test does not run the Claude CLI, and it does not print tokens, account
 details, or usage figures.
+
+To test Mistral with a real Vibe API key, set `TOKENGRILL_LIVE_VIBE_HOME` to
+the Vibe home folder and run
+`.venv/bin/pytest -q -m integration tests/providers/test_mistral.py`.
+The test reads the file without changing it and checks the live response
+without printing credentials, account details, or usage figures.
 
 Refer to [CONTRIBUTING.md](https://github.com/sh02sahil/token-grill/blob/main/CONTRIBUTING.md). The license is GPL-3.0-or-later.

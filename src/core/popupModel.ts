@@ -210,6 +210,8 @@ function withSignInHint(tr: Translator, {kind, app}: HintInstance, signIn: SignI
         return formatText(_('%s Check the DeepSeek API key in Preferences.'), message);
     case 'cursor':
         return formatText(_('%s Open Cursor and sign in again, or run %s and add the Cursor CLI account.'), message, loginCommand('cursor-agent'));
+    case 'mistral':
+        return formatText(_('%s Configure a Mistral API key in the .env file of this Vibe home folder.'), message);
     default:
         return message;
     }
@@ -225,6 +227,8 @@ export function errorText(
         return null;
     const info = snapshot.errorInfo;
     const message = serviceMessage(tr, info);
+    if (info.messageId === 'mistral.usage-forbidden')
+        return formatText(_('%s Check the usage permission and seat assignment in Mistral Studio.'), message);
     switch (info.recovery) {
     case 'reauthenticate':
         return withSignInHint(tr, instance, snapshot.signIn, message);
