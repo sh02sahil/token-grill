@@ -18,6 +18,7 @@ from tokengrill.providers.cursor.auth import cursor_credential_status
 from tokengrill.providers.deepseek.auth import load_deepseek_key
 from tokengrill.providers.kimi.auth import load_kimi_auth
 from tokengrill.providers.kiro.auth import kiro_credential_status
+from tokengrill.providers.mistral.auth import load_mistral_key
 from tokengrill.providers.opencode_go.auth import load_open_code_go_key
 
 CredentialState = Literal[
@@ -69,6 +70,7 @@ _CHECKS: dict[ProviderKind, Callable[[ProviderInstance], Awaitable[CredentialSta
     "deepseek": lambda instance: _file_state(load_deepseek_key(instance)),
     "kimi": lambda instance: _file_state(load_kimi_auth(instance)),
     "cursor": lambda instance: _database_state(cursor_credential_status(instance)),
+    "mistral": lambda instance: _file_state(load_mistral_key(instance)),
 }
 
 

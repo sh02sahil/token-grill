@@ -1,8 +1,8 @@
 # Token Grill
 
 Token Grill shows the usage limits of your AI accounts in the GNOME top bar:
-Codex, Claude, Kiro, Antigravity, GitHub Copilot, OpenCode Go, Kimi Code, and
-Cursor, and the DeepSeek balance. It monitors more than one account of each
+Codex, Claude, Kiro, Antigravity, GitHub Copilot, OpenCode Go, Kimi Code, Cursor,
+and Mistral, and the DeepSeek balance. It monitors more than one account of each
 service at the same time.
 
 ![The Token Grill popup open on a Codex account, with the five-hour and weekly limits, their usage pace, and the top bar with rings](docs/screenshots/usage-dashboard.png)
@@ -83,6 +83,11 @@ Folder**. Each home folder is a different account.
 | DeepSeek       | OpenCode, Claude Code settings, or a key that you paste |
 | Kimi Code      | Kimi CLI, OpenCode                                      |
 | Cursor         | Cursor, Cursor CLI                                      |
+| Mistral        | Vibe, OpenCode                                          |
+
+Mistral support reads `MISTRAL_API_KEY` from Vibe's `~/.vibe/.env` or the
+Mistral API key in OpenCode. It shows the separate Vibe and API allowances;
+Vibe sign-ins stored only in the keyring are not supported yet.
 
 ## Sign-ins
 
@@ -126,13 +131,14 @@ seconds.
 | DeepSeek    | `api.deepseek.com`                                             | Prepaid balance                |
 | Kimi Code   | `api.kimi.com` or `api.kimi.ai`                                | Usage limits                   |
 | Cursor      | `api2.cursor.sh`                                               | Plan and usage limits          |
+| Mistral     | `api.mistral.ai`                                               | Plan and usage allowances      |
 
 Every request has this User-Agent. The Antigravity service answers only when
 it contains "Antigravity", so it names every service that Token Grill
 monitors:
 
 ```text
-TokenGrill (+https://github.com/sh02sahil/token-grill; usage monitor for Codex, Claude, Kiro, Antigravity, Copilot, OpenCode Go, DeepSeek, Kimi Code and Cursor)
+TokenGrill (+https://github.com/sh02sahil/token-grill; usage monitor for Codex, Claude, Kiro, Antigravity, Copilot, OpenCode Go, DeepSeek, Kimi Code, Cursor and Mistral)
 ```
 
 Token Grill collects no telemetry. Its own files hold no credentials, prompts,

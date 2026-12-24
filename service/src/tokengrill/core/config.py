@@ -69,6 +69,7 @@ _METADATA: dict[ProviderKind, _Metadata] = {
         "Kimi Code", "pink", ("five-hour", "weekly", "monthly"), "automatic", False, ("kimi-cli", "opencode")
     ),
     "cursor": _Metadata("Cursor", "slate", ("monthly",), "automatic", False, ("cursor", "cursor-agent")),
+    "mistral": _Metadata("Mistral", "orange", ("weekly", "monthly"), "automatic", False, ("vibe", "opencode")),
 }
 
 

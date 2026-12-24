@@ -132,7 +132,7 @@ async def test_sends_single_user_agent() -> None:
 async def test_user_agent_is_verbatim() -> None:
     assert USER_AGENT == (
         "TokenGrill (+https://github.com/sh02sahil/token-grill; usage monitor for Codex, Claude, Kiro, "
-        "Antigravity, Copilot, OpenCode Go, DeepSeek, Kimi Code and Cursor)"
+        "Antigravity, Copilot, OpenCode Go, DeepSeek, Kimi Code, Cursor and Mistral)"
     )
 
 

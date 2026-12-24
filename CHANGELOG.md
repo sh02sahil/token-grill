@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Discover Mistral accounts from Vibe's saved API key or OpenCode. Show the
+  Vibe monthly and weekly allowances and the separate API monthly allowance,
+  with reset times and usage pace. Update both the extension and the service;
+  Mistral support requires D-Bus API 6.
+
 ## tokengrill 0.1.8
 
 - Renew Expired Sign-In works for Claude Code 2.1.300 and older. Those versions

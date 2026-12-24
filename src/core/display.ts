@@ -11,6 +11,16 @@ export function limitName(tr: Translator, window: Pick<UsageWindow, 'id' | 'cano
     const {_} = tr;
     if (window.id === BALANCE_KEY)
         return _('Balance');
+    switch (window.id) {
+    case 'mistral-vibe-week':
+        return formatText(_('%s - Weekly'), 'Vibe Code');
+    case 'mistral-vibe-month':
+        return formatText(_('%s - Monthly'), 'Vibe Code');
+    case 'mistral-api-month':
+        return _('API - Monthly');
+    case 'mistral-api-week':
+        return _('API - Weekly');
+    }
     switch (window.canonicalWindow) {
     case 'five-hour':
         return _('Five-hour');

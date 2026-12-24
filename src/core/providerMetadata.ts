@@ -72,6 +72,13 @@ const PROVIDER_METADATA: Record<ProviderKind, ProviderMetadata> = {
         apps: ['cursor', 'cursor-agent'],
         measure: 'limits',
     },
+    mistral: {
+        label: 'Mistral',
+        quotaWindows: ['weekly', 'monthly'],
+        localHistorySupported: false,
+        apps: ['vibe', 'opencode'],
+        measure: 'limits',
+    },
 };
 
 export function providerMetadata(kind: ProviderKind): ProviderMetadata {

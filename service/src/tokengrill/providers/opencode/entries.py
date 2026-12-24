@@ -40,6 +40,7 @@ OPENCODE_SERVICES: dict[str, tuple[ProviderKind, Literal["oauth", "api"]]] = {
     "opencode": ("opencode-go", "api"),
     "deepseek": ("deepseek", "api"),
     "kimi-for-coding": ("kimi", "api"),
+    "mistral": ("mistral", "api"),
 }
 
 # OpenCode's Kiro plugin uses kiro-cli's own sign-in, so the account is added from the Kiro app.

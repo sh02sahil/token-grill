@@ -18,7 +18,7 @@ from tokengrill.core.json_util import parse_record
 # to clients whose User-Agent does not mention Antigravity.
 USER_AGENT = (
     "TokenGrill (+https://github.com/sh02sahil/token-grill; usage monitor for Codex, Claude, Kiro, "
-    "Antigravity, Copilot, OpenCode Go, DeepSeek, Kimi Code and Cursor)"
+    "Antigravity, Copilot, OpenCode Go, DeepSeek, Kimi Code, Cursor and Mistral)"
 )
 
 MAX_RESPONSE_BYTES = 1024 * 1024
@@ -44,6 +44,7 @@ ALLOWED_HOSTS: frozenset[str] = frozenset(
         "api.github.com",
         "api.kimi.ai",
         "api.kimi.com",
+        "api.mistral.ai",
         "chatgpt.com",
         "daily-cloudcode-pa.googleapis.com",
         "oauth2.googleapis.com",
