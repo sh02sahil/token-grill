@@ -1,14 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.5.3
 
 - Discover Mistral accounts from Vibe's saved API key or OpenCode. Show the
   Vibe monthly, weekly, and five-hour allowances and the separate API monthly
   allowance, with reset times and usage pace. Vibe API keys can be read from
-  its .env file or the unlocked OS keyring. Update both the extension and the service;
-  Mistral support requires D-Bus API 6.
+  its .env file or the unlocked OS keyring. Mistral needs tokengrill 0.1.9:
+  run `pipx upgrade tokengrill`.
 - The popup no longer stays on "Refreshing limits..." when a refresh ends at
   once, for example because an account has no sign-in.
+
+Contributors:
+
+- Xavier Bestel (@bestouff) added the Mistral and Vibe support (#19).
 
 ## tokengrill 0.1.8
 

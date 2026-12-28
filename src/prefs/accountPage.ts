@@ -38,7 +38,7 @@ const FILE_APPS: AccountApp[] = ['codex-cli', 'claude-code', 'kiro-cli', 'antigr
 
 function renewalSubtitle(kind: ProviderKind): string {
     if (kind === 'claude')
-        return _('When the sign-in has expired, the service runs claude auth status so Claude Code renews it');
+        return _('When the sign-in has expired, the service runs claude mcp get so Claude Code renews it');
     if (kind === 'codex')
         return _('When the sign-in has expired, the service starts the Codex app server so Codex renews it');
     if (kind === 'kiro')
