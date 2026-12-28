@@ -7,6 +7,8 @@
   allowance, with reset times and usage pace. Vibe API keys can be read from
   its .env file or the unlocked OS keyring. Update both the extension and the service;
   Mistral support requires D-Bus API 6.
+- The popup no longer stays on "Refreshing limits..." when a refresh ends at
+  once, for example because an account has no sign-in.
 
 ## tokengrill 0.1.8
 

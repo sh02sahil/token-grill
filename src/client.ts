@@ -91,23 +91,9 @@ export class ServiceClient {
                 return;
             this._proxy = proxy;
             this._greeted = proxy;
-            const state = parseState(await this._invoke('Hello', new GLib.Variant('(s)', [this._kind])));
+            await this._hello(proxy);
             if (this._cancellable.is_cancelled())
                 return;
-            if (state.apiVersion < MIN_API_VERSION) {
-                this._fail('too-old');
-                return;
-            }
-            this.state = state;
-            this._signalId = proxy.connect('g-signal', (_proxy, _sender, name, parameters) => {
-                try {
-                    this._onSignal(name, parameters.deepUnpack<string[]>());
-                } catch (error) {
-                    if (!(error instanceof ServiceSchemaError))
-                        throw error;
-                    this._logger.warn(`The service sent a malformed ${name} signal`, error);
-                }
-            });
             this._ownerId = proxy.connect('notify::g-name-owner', () => {
                 if (proxy.get_name_owner() === null)
                     this._fail('not-responding');
@@ -223,6 +209,33 @@ export class ServiceClient {
 
     private _json(method: string, payload: unknown, timeout = CALL_TIMEOUT_MS): Promise<Record<string, unknown>> {
         return this._invoke(method, new GLib.Variant('(s)', [JSON.stringify(payload)]), timeout).then(parseResult);
+    }
+
+    // A signal can come right behind the reply, before a promise continues, so the callback takes the state and
+    // follows the signals.
+    private _hello(proxy: Gio.DBusProxy): Promise<void> {
+        return new Promise((resolve, reject) => {
+            proxy.call('Hello', new GLib.Variant('(s)', [this._kind]), Gio.DBusCallFlags.NONE, CALL_TIMEOUT_MS, this._cancellable, (_source, result) => {
+                try {
+                    const state = parseState(proxy.call_finish(result).deepUnpack<[string]>()[0]);
+                    if (state.apiVersion < MIN_API_VERSION)
+                        throw new ServiceSchemaError(`The service has D-Bus API ${state.apiVersion}, not ${MIN_API_VERSION}`);
+                    this.state = state;
+                    this._signalId = proxy.connect('g-signal', (_proxy, _sender, name, parameters) => {
+                        try {
+                            this._onSignal(name, parameters.deepUnpack<string[]>());
+                        } catch (error) {
+                            if (!(error instanceof ServiceSchemaError))
+                                throw error;
+                            this._logger.warn(`The service sent a malformed ${name} signal`, error);
+                        }
+                    });
+                    resolve();
+                } catch (error) {
+                    reject(callError(error));
+                }
+            });
+        });
     }
 
     private async _invoke(method: string, parameters: GLib.Variant | null = null, timeout = CALL_TIMEOUT_MS): Promise<string> {

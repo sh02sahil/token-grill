@@ -146,5 +146,18 @@ test('the client reports bugs to its logger, sends Goodbye without a callback an
 
 test('Goodbye is owed from the moment Hello is sent', async () => {
     const source = await read(CLIENT);
-    assert.ok(source.indexOf('this._greeted = proxy') < source.indexOf("this._invoke('Hello'"));
+    assert.ok(source.indexOf('this._greeted = proxy') < source.indexOf('await this._hello(proxy)'));
+});
+
+// A refresh that fails at once reports its end right behind the Hello reply, before a promise continues.
+test('the state is taken and the signals are followed in the callback of the Hello reply', async () => {
+    const source = await read(CLIENT);
+    const start = source.indexOf('    private _hello(');
+    assert.notEqual(start, -1, '_hello() exists');
+    const hello = source.slice(start, source.indexOf('\n    }\n', start));
+    const steps = ["proxy.call('Hello'", 'proxy.call_finish(result)', 'this.state = state', "proxy.connect('g-signal'", 'resolve()'];
+    const places = steps.map(step => hello.indexOf(step));
+    assert.ok(!places.includes(-1), `every step is in _hello(): ${places}`);
+    assert.deepEqual(places, [...places].sort((a, b) => a - b));
+    assert.doesNotMatch(hello, /await|\.then\(/);
 });
