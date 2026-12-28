@@ -4,7 +4,7 @@ Token Grill has two parts. The GNOME Shell extension (`src/`, TypeScript) is
 the UI and a D-Bus client. The Python service (`service/`, package
 `tokengrill` on PyPI) reads the credentials of other tools, gets the usage
 limits of Codex, Claude, Kiro, Antigravity, GitHub Copilot, OpenCode Go, Kimi
-Code, and Cursor accounts and the DeepSeek balance, and serves them over
+Code, Cursor, and Mistral accounts and the DeepSeek balance, and serves them over
 D-Bus. The extension shows them in the top bar. It operates with GNOME Shell
 48, 49, 50, and 51. The target is extensions.gnome.org.
 

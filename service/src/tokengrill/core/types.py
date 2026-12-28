@@ -2,7 +2,9 @@
 
 from typing import Literal, TypedDict
 
-ProviderKind = Literal["codex", "claude", "kiro", "antigravity", "copilot", "opencode-go", "deepseek", "kimi", "cursor"]
+ProviderKind = Literal[
+    "codex", "claude", "kiro", "antigravity", "copilot", "opencode-go", "deepseek", "kimi", "cursor", "mistral"
+]
 AccentColor = Literal["blue", "teal", "green", "yellow", "orange", "red", "pink", "purple", "slate"]
 # A palette name, or a colour the user picked as #rrggbb.
 AccentValue = str
@@ -19,6 +21,7 @@ AccountApp = Literal[
     "kimi-cli",
     "cursor",
     "cursor-agent",
+    "vibe",
 ]
 QuotaWindowPreference = Literal["automatic", "five-hour", "weekly", "monthly"]
 PanelPercentageMode = Literal["remaining", "used"]

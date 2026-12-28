@@ -31,9 +31,10 @@ const APP_NAMES: Record<AccountApp, string> = {
     'kimi-cli': 'Kimi CLI',
     cursor: 'Cursor',
     'cursor-agent': 'Cursor CLI',
+    vibe: 'Mistral Vibe',
 };
 
-const FILE_APPS: AccountApp[] = ['codex-cli', 'claude-code', 'kiro-cli', 'antigravity', 'github-cli', 'claude-settings', 'kimi-cli', 'cursor', 'cursor-agent'];
+const FILE_APPS: AccountApp[] = ['codex-cli', 'claude-code', 'kiro-cli', 'antigravity', 'github-cli', 'claude-settings', 'kimi-cli', 'cursor', 'cursor-agent', 'vibe'];
 
 function renewalSubtitle(kind: ProviderKind): string {
     if (kind === 'claude')

@@ -73,6 +73,7 @@ def test_registry_holds_only_ported_collectors() -> None:
         "deepseek",
         "kimi",
         "kiro",
+        "mistral",
         "opencode-go",
     }
 

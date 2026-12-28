@@ -39,3 +39,12 @@ test('the balance limit is named through the translator', () => {
     assert.equal(limitName(tr, {id: 'balance', canonicalWindow: 'other', label: 'Balance'}), '[Balance]');
     assert.equal(limitName(tr, {id: 'Spark:weekly', canonicalWindow: 'other', label: 'Spark - Weekly'}), 'Spark - Weekly');
 });
+
+test('Mistral allowances keep their pool names and translate their periods', () => {
+    const tr = {_: text => `[${text}]`, ngettext: text => text};
+    assert.equal(limitName(tr, {id: 'mistral-vibe-5h', canonicalWindow: 'five-hour', label: ''}), '[Vibe Code - Five-hour]');
+    assert.equal(limitName(tr, {id: 'mistral-vibe-week', canonicalWindow: 'weekly', label: ''}), '[Vibe Code - Weekly]');
+    assert.equal(limitName(tr, {id: 'mistral-vibe-month', canonicalWindow: 'monthly', label: ''}), '[Vibe Code - Monthly]');
+    assert.equal(limitName(tr, {id: 'mistral-api-month', canonicalWindow: 'other', label: ''}), '[API - Monthly]');
+    assert.equal(limitName(tr, {id: 'mistral-api-5h', canonicalWindow: 'other', label: ''}), '[API - Five-hour]');
+});

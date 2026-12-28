@@ -32,6 +32,7 @@ from tokengrill.providers.identity import (
     identity_from_codex_auth,
     identity_from_open_code,
 )
+from tokengrill.providers.mistral.auth import load_mistral_key
 from tokengrill.providers.opencode.auth_file import read_open_code_entries
 from tokengrill.providers.opencode.entries import OpenCodeEntry
 
@@ -239,6 +240,22 @@ async def _nothing(_search: _Search) -> list[Candidate]:
     return []
 
 
+async def _vibe_candidates(search: _Search) -> list[Candidate]:
+    homes = [default_home("mistral")]
+    configured_home = os.environ.get("VIBE_HOME", "")
+    if configured_home.startswith(("/", "~/")):
+        homes.append(expand_path(configured_home))
+    providers: list[ProviderInstance] = []
+    for home in dict.fromkeys(homes):
+        provider = new_provider("mistral", "vibe", home)
+        try:
+            await load_mistral_key(provider)
+        except ServiceError:
+            continue
+        providers.append(provider)
+    return await _home_candidates(providers, search)
+
+
 def _codex_homes() -> list[ProviderInstance]:
     return cli_homes("codex")
 
@@ -260,6 +277,7 @@ _FINDERS: dict[AccountApp, Callable[[_Search], Awaitable[list[Candidate]]]] = {
     "opencode": _open_code_found,
     "claude-settings": _claude_settings_candidates,
     "keyring": _nothing,
+    "vibe": _vibe_candidates,
 }
 
 
