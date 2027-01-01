@@ -1,5 +1,15 @@
 # Changelog
 
+## tokengrill 0.1.9
+
+- Read the usage limits of Mistral accounts, through Vibe or OpenCode. Token
+  Grill 0.5.3 shows them. Run `pipx upgrade tokengrill`, then log out and log
+  in once.
+
+Contributors:
+
+- Xavier Bestel (@bestouff) added the Mistral and Vibe support (#19).
+
 ## 0.5.3
 
 - Discover Mistral accounts from Vibe's saved API key or OpenCode. Show the
